@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "ml_threshold": 0.85,
+  "trust_threshold": 0.5,
+  "rate_limit_rpm": 200,
+  "deep_inspect_all": false,
+  "extra_sqli_patterns": [],
+  "extra_xss_patterns": [],
+  "extra_cmdi_patterns": [],
+  "reputation_decay_factor": 0.95,
+  "rl_updates": 0,
+  "notes": "Default policy — updated autonomously by RL agent"
+}

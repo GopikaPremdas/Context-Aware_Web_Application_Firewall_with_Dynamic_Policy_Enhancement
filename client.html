@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAF Attack Demo UI</title>
+  <style>
+    :root {
+      --bg-1: #0f172a;
+      --bg-2: #111827;
+      --panel: rgba(255, 255, 255, 0.08);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --text: #e5eefc;
+      --muted: #a9b7d0;
+      --accent: #60a5fa;
+      --accent-2: #22d3ee;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(34, 211, 238, 0.16), transparent 30%),
+        radial-gradient(circle at top right, rgba(96, 165, 250, 0.16), transparent 30%),
+        linear-gradient(135deg, var(--bg-1), var(--bg-2));
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    body {
+      overflow-x: hidden;
+    }
+
+    .bg-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      z-index: 0;
+      opacity: 0.4;
+      animation: float 10s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .orb1 {
+      width: 220px;
+      height: 220px;
+      background: #22d3ee;
+      top: 40px;
+      left: 40px;
+    }
+
+    .orb2 {
+      width: 260px;
+      height: 260px;
+      background: #3b82f6;
+      bottom: 60px;
+      right: 60px;
+      animation-delay: 2s;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) translateX(0px); }
+      50% { transform: translateY(-18px) translateX(12px); }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    .hero {
+      margin-bottom: 24px;
+      padding: 28px;
+      border-radius: 28px;
+      background: linear-gradient(135deg, rgba(96,165,250,0.16), rgba(34,211,238,0.08));
+      border: 1px solid var(--panel-border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      animation: fadeUp 0.7s ease;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px 0;
+      font-size: 2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 850px;
+      line-height: 1.6;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 22px;
+    }
+
+    .sidebar,
+    .main-panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar {
+      padding: 20px;
+      animation: fadeUp 0.8s ease;
+      height: fit-content;
+      position: sticky;
+      top: 20px;
+    }
+
+    .main-panel {
+      padding: 22px;
+      animation: fadeUp 0.9s ease;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .section-title {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent-2);
+      margin: 0 0 14px 0;
+    }
+
+    .attack-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .attack-item {
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: 0.25s ease;
+      transform: translateY(0);
+    }
+
+    .attack-item:hover {
+      transform: translateY(-3px);
+      border-color: rgba(96,165,250,0.45);
+      background: rgba(255,255,255,0.08);
+    }
+
+    .attack-item.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(96,165,250,0.2), 0 12px 30px rgba(96,165,250,0.12);
+      background: rgba(96,165,250,0.12);
+    }
+
+    .attack-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .attack-name {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .badge {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      color: white;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge.sqli { background: linear-gradient(135deg, #ef4444, #f97316); }
+    .badge.xss { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
+    .badge.cmdi { background: linear-gradient(135deg, #f59e0b, #eab308); color: #111827; }
+    .badge.path { background: linear-gradient(135deg, #22c55e, #14b8a6); }
+    .badge.ssrf { background: linear-gradient(135deg, #06b6d4, #3b82f6); }
+    .badge.xxe { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+    .badge.ssti { background: linear-gradient(135deg, #f43f5e, #d946ef); }
+    .badge.deep { background: linear-gradient(135deg, #64748b, #334155); }
+    .badge.ml { background: linear-gradient(135deg, #64748b, #38c4bf); }
+    .badge.benign { background: linear-gradient(135deg, #22c55e, #16a34a); }
+
+    .attack-desc {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .viewer-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .viewer-title h2 {
+      margin: 0 0 8px 0;
+      font-size: 1.5rem;
+    }
+
+    .viewer-title p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 820px;
+    }
+
+    .mini-chip-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .mini-chip {
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.05);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      color: #dce8ff;
+    }
+
+    .panel-block {
+      background: rgba(2, 6, 23, 0.45);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 18px;
+      transition: 0.25s ease;
+    }
+
+    .panel-block:hover {
+      border-color: rgba(96,165,250,0.22);
+    }
+
+    .block-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .block-head h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .http-pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(34,197,94,0.16);
+      color: #86efac;
+      font-weight: 700;
+      font-size: 0.84rem;
+      border: 1px solid rgba(34,197,94,0.24);
+    }
+
+    .endpoint {
+      color: var(--accent-2);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.95rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      resize: vertical;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fbff;
+      padding: 16px;
+      font-size: 0.97rem;
+      line-height: 1.55;
+      outline: none;
+      transition: 0.2s ease;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(96,165,250,0.12);
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      cursor: pointer;
+      transition: 0.22s ease;
+    }
+
+    .btn-primary {
+      color: white;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      box-shadow: 0 10px 24px rgba(59,130,246,0.25);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 14px 30px rgba(59,130,246,0.35);
+    }
+
+    .btn-secondary {
+      color: #dbeafe;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.10);
+      transform: translateY(-2px);
+    }
+
+    .response-box {
+      background: #020617;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .response-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+    }
+
+    .status {
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .status.ok { color: #4ade80; }
+    .status.err { color: #f87171; }
+    .status.pending { color: #fbbf24; }
+
+    pre {
+      margin: 0;
+      padding: 18px;
+      overflow: auto;
+      color: #dbeafe;
+      font-size: 0.93rem;
+      line-height: 1.55;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      min-height: 180px;
+    }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-top: 8px;
+    }
+
+    .pulse {
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(59,130,246,0.4); }
+      70% { box-shadow: 0 0 0 12px rgba(59,130,246,0); }
+      100% { box-shadow: 0 0 0 0 rgba(59,130,246,0); }
+    }
+
+    @media (max-width: 1024px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 16px;
+      }
+
+      .hero, .sidebar, .main-panel {
+        border-radius: 20px;
+      }
+
+      .hero h1 {
+        font-size: 1.6rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-orb orb1"></div>
+  <div class="bg-orb orb2"></div>
+
+  <div class="container">
+    <div class="hero">
+      <h1>WAF Attack Demo Console</h1>
+      <p>
+        Interactively test attack payloads from your pytest suite directly from the browser.
+        Select an attack, inspect or edit the payload, send it to <strong>/api/test</strong>,
+        and review the live response below in a Swagger-style panel.
+      </p>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar" style="overflow-y: scroll;max-height: 800px;">
+        <h3 class="section-title">Attack Scenarios</h3>
+        <div id="attackList" class="attack-list"></div>
+      </aside>
+
+      <main class="main-panel">
+        <div class="viewer-header">
+          <div class="viewer-title">
+            <h2 id="caseTitle">Select a test case</h2>
+            <p id="caseDescription">Choose any test from the left panel to preview and send its payload.</p>
+            <div class="mini-chip-row">
+              <div class="mini-chip">Endpoint: POST /api/test</div>
+              <div class="mini-chip">Body: {"payload": "..."}</div>
+              <div class="mini-chip">Live Response Viewer</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <div class="block-head">
+            <h3>Request</h3>
+            <div class="http-pill">POST</div>
+          </div>
+          <div class="endpoint">/api/test</div>
+          <div style="height: 12px"></div>
+          <textarea id="payloadInput" placeholder="Payload will appear here..."></textarea>
+          <div class="actions">
+            <button id="sendBtn" class="btn-primary">Send Request</button>
+            <button id="resetBtn" class="btn-secondary">Reset Payload</button>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <div class="block-head">
+            <h3>Response</h3>
+            <div id="latencyText" class="mini-chip">Waiting for request...</div>
+          </div>
+
+          <div class="response-box">
+            <div class="response-meta">
+              <div id="statusText" class="status pending">No request sent yet</div>
+              <div id="contentTypeText" class="mini-chip">Content-Type: -</div>
+            </div>
+            <pre id="responseOutput">Click "Send Request" to test the selected payload.</pre>
+          </div>
+
+          <div class="footer-note">
+            Tip: You can edit the payload before sending.
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const testCases = [
+      {
+        id: "sqli_basic",
+        name: "SQL Injection - Basic",
+        category: "SQLi",
+        badgeClass: "sqli",
+        description: "Classic boolean-based SQL injection payload from the signature tests.",
+        payload: "' OR 1=1--"
+      },
+      {
+        id: "sqli_union",
+        name: "SQL Injection - UNION",
+        category: "SQLi",
+        badgeClass: "sqli",
+        description: "UNION SELECT payload often used to extract data from other tables.",
+        payload: "1 UNION SELECT username,password FROM users"
+      },
+      {
+        id: "sqli_drop",
+        name: "SQL Injection - DROP TABLE",
+        category: "SQLi",
+        badgeClass: "sqli",
+        description: "Destructive SQL injection payload attempting to drop a table.",
+        payload: "'; DROP TABLE users; --"
+      },
+      {
+        id: "sqli_sleep",
+        name: "SQL Injection - Time Based",
+        category: "SQLi",
+        badgeClass: "sqli",
+        description: "Time-delay SQLi payload using SLEEP to simulate blind injection.",
+        payload: "1' AND SLEEP(5)--"
+      },
+      {
+        id: "xss_script",
+        name: "XSS - Script Tag",
+        category: "XSS",
+        badgeClass: "xss",
+        description: "Basic reflected/stored XSS payload using a script tag.",
+        payload: "<script>alert(1)<\/script>"   // ← backslash before /
+        },
+      {
+        id: "xss_event",
+        name: "XSS - Event Handler",
+        category: "XSS",
+        badgeClass: "xss",
+        description: "Image error event based payload commonly used for XSS detection.",
+        payload: "<img src=x onerror=alert(1)>"
+      },
+      {
+        id: "xss_javascript",
+        name: "XSS - JavaScript URI",
+        category: "XSS",
+        badgeClass: "xss",
+        description: "JavaScript URI payload used in attribute-based injection vectors.",
+        payload: "javascript:alert(document.cookie)"
+      },
+      {
+        id: "cmdi_pipe",
+        name: "Command Injection",
+        category: "CMDi",
+        badgeClass: "cmdi",
+        description: "Shell command injection payload using a pipe operator.",
+        payload: "| cat /etc/passwd"
+      },
+      {
+        id: "path_traversal",
+        name: "Path Traversal",
+        category: "PathTraversal",
+        badgeClass: "path",
+        description: "Relative path traversal sequence targeting sensitive system files.",
+        payload: "../../../etc/passwd"
+      },
+      {
+        id: "ssrf_localhost",
+        name: "SSRF - Localhost",
+        category: "SSRF",
+        badgeClass: "ssrf",
+        description: "Server-side request forgery payload hitting localhost admin routes.",
+        payload: "http://127.0.0.1/admin"
+      },
+      {
+        id: "ssrf_metadata",
+        name: "SSRF - Cloud Metadata",
+        category: "SSRF",
+        badgeClass: "ssrf",
+        description: "Metadata service access attempt often used in cloud SSRF attacks.",
+        payload: "http://169.254.169.254/latest/meta-data/"
+      },
+      {
+        id: "xxe",
+        name: "XXE",
+        category: "XXE",
+        badgeClass: "xxe",
+        description: "XML external entity payload targeting local file resolution.",
+        payload: "<!DOCTYPE foo [<!ENTITY xxe SYSTEM>]>"
+      },
+      {
+        id: "ssti",
+        name: "SSTI",
+        category: "SSTI",
+        badgeClass: "ssti",
+        description: "Server-side template injection payload using template expression syntax.",
+        payload: "{{7*7}}"
+      },
+      {
+        id: "null_byte",
+        name: "ML classifier - Null Byte",
+        category: "ML classifier",
+        badgeClass: "ml",
+        description: "Null byte injection payload used to test deeper input inspection.",
+        payload: "select%00from"
+      },
+      {
+        id: "php_serialized",
+        name: "Deep Inspector - PHP Serialization",
+        category: "DeepInspector",
+        badgeClass: "deep",
+        description: "Serialized object payload used to detect PHP object injection patterns.",
+        payload: "O:8:\"stdClass\":1:{s:4:\"test\";s:5:\"value\";}"
+      },
+      {
+        id: "benign_search",
+        name: "Benign - Search Query",
+        category: "Benign",
+        badgeClass: "benign",
+        description: "Normal search query to show non-malicious input behavior.",
+        payload: "search=laptop&page=1"
+      },
+      {
+        id: "benign_text",
+        name: "Benign - Plain Text",
+        category: "Benign",
+        badgeClass: "benign",
+        description: "Ordinary user text to compare against malicious attack samples.",
+        payload: "Hello world, how are you?"
+      }
+    ];
+
+    const attackList = document.getElementById("attackList");
+    const caseTitle = document.getElementById("caseTitle");
+    const caseDescription = document.getElementById("caseDescription");
+    const payloadInput = document.getElementById("payloadInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const statusText = document.getElementById("statusText");
+    const contentTypeText = document.getElementById("contentTypeText");
+    const responseOutput = document.getElementById("responseOutput");
+    const latencyText = document.getElementById("latencyText");
+
+    let selectedCase = null;
+
+    function renderAttackList() {
+      attackList.innerHTML = "";
+      testCases.forEach((item, index) => {
+        const div = document.createElement("div");
+        div.className = "attack-item" + (index === 0 ? " active" : "");
+        div.innerHTML = `
+          <div class="attack-top">
+            <div class="attack-name">${item.name}</div>
+            <div class="badge ${item.badgeClass}">${item.category}</div>
+          </div>
+          <div class="attack-desc">${item.description}</div>
+        `;
+        div.addEventListener("click", () => selectCase(item, div));
+        attackList.appendChild(div);
+
+        if (index === 0) {
+          selectedCase = item;
+          updateViewer(item);
+        }
+      });
+    }
+
+    function selectCase(item, element) {
+      selectedCase = item;
+      document.querySelectorAll(".attack-item").forEach(el => el.classList.remove("active"));
+      element.classList.add("active");
+      updateViewer(item);
+    }
+
+    function updateViewer(item) {
+      caseTitle.textContent = item.name;
+      caseDescription.textContent = item.description;
+      payloadInput.value = item.payload;
+      clearResponse();
+    }
+
+    function clearResponse() {
+      statusText.textContent = "Ready to send";
+      statusText.className = "status pending";
+      contentTypeText.textContent = "Content-Type: -";
+      latencyText.textContent = "Waiting for request...";
+      responseOutput.textContent = "Click \"Send Request\" to test the selected payload.";
+    }
+
+    function formatOutput(data) {
+      if (typeof data === "string") return data;
+      return JSON.stringify(data, null, 2);
+    }
+
+    async function sendRequest() {
+      const payload = payloadInput.value;
+      const body = { payload };
+
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Sending...";
+      sendBtn.classList.add("pulse");
+
+      statusText.textContent = "Sending request...";
+      statusText.className = "status pending";
+      contentTypeText.textContent = "Content-Type: pending";
+      responseOutput.textContent = JSON.stringify(body, null, 2);
+      latencyText.textContent = "Request in progress...";
+
+      const start = performance.now();
+
+      try {
+        const response = await fetch("http://127.0.0.1:8080/api/test", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(body)
+        });
+
+        const elapsed = Math.round(performance.now() - start);
+        const contentType = response.headers.get("content-type") || "unknown";
+        contentTypeText.textContent = `Content-Type: ${contentType}`;
+        latencyText.textContent = `Response time: ${elapsed} ms`;
+
+        let result;
+        if (contentType.includes("application/json")) {
+          result = await response.json();
+        } else {
+          result = await response.text();
+        }
+
+        statusText.textContent = `HTTP ${response.status} ${response.statusText}`;
+        statusText.className = response.ok ? "status ok" : "status err";
+        responseOutput.textContent = formatOutput(result);
+      } catch (error) {
+        const elapsed = Math.round(performance.now() - start);
+        latencyText.textContent = `Failed after ${elapsed} ms`;
+        statusText.textContent = "Network / CORS Error";
+        statusText.className = "status err";
+        contentTypeText.textContent = "Content-Type: unavailable";
+        responseOutput.textContent = error.message || String(error);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Send Request";
+        sendBtn.classList.remove("pulse");
+      }
+    }
+
+    sendBtn.addEventListener("click", sendRequest);
+
+    resetBtn.addEventListener("click", () => {
+      if (selectedCase) {
+        payloadInput.value = selectedCase.payload;
+      }
+    });
+
+    renderAttackList();
+
+  </script>
+</body>
+</html>
